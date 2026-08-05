@@ -7,6 +7,19 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String?
+  role         String   @default("organiser") // "organiser" | "admin"
+  createdAt    DateTime @default(now())
+
+  // A user account may be linked to a player profile.
+  player   Player? @relation(fields: [playerId], references: [id])
+  playerId String? @unique
+}
+
 model Player {
   id        String   @id @default(cuid())
   name      String
@@ -14,16 +27,18 @@ model Player {
   createdAt DateTime @default(now())
 
   availability Availability[]
-  payments     Payment[]
+  ledger       LedgerEntry[]
   teamSlots    TeamSlot[]
+  user         User?
 }
 
 model GameWeek {
-  id        String   @id @default(cuid())
-  date      DateTime
-  location  String?
-  maxPlayers Int     @default(10)
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  date       DateTime
+  location   String?
+  subsAmount Float    @default(5)
+  maxPlayers Int      @default(10)
+  createdAt  DateTime @default(now())
 
   availability Availability[]
   match        Match?
@@ -41,9 +56,9 @@ model Availability {
 }
 
 model Match {
-  id         String   @id @default(cuid())
-  gameWeek   GameWeek @relation(fields: [gameWeekId], references: [id])
-  gameWeekId String   @unique
+  id         String    @id @default(cuid())
+  gameWeek   GameWeek  @relation(fields: [gameWeekId], references: [id])
+  gameWeekId String    @unique
   teamAScore Int?
   teamBScore Int?
   playedAt   DateTime?
@@ -62,11 +77,18 @@ model TeamSlot {
   @@unique([matchId, playerId])
 }
 
-model Payment {
-  id       String   @id @default(cuid())
-  player   Player   @relation(fields: [playerId], references: [id])
-  playerId String
-  amount   Float
-  paidAt   DateTime @default(now())
-  note     String?
+// A single line in the subs ledger. A positive-signed running balance means
+// the player is in credit; negative means they owe money.
+//   type "charge"  -> player was charged subs for a game (increases what they owe)
+//   type "payment" -> player paid money in (reduces what they owe)
+model LedgerEntry {
+  id        String   @id @default(cuid())
+  player    Player   @relation(fields: [playerId], references: [id])
+  playerId  String
+  type      String // "charge" | "payment"
+  amount    Float // always stored positive; `type` gives the direction
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([playerId])
 }

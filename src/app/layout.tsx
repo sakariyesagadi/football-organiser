@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Providers } from "@/components/providers";
+import { NavBar } from "@/components/nav-bar";
 
 export const metadata: Metadata = {
   title: "Football Organiser",
@@ -13,11 +15,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="bg-gray-50 text-gray-900 min-h-screen">
-        <header className="border-b bg-white px-6 py-4">
-          <h1 className="text-xl font-semibold">Football Organiser</h1>
-        </header>
-        <main className="max-w-4xl mx-auto px-6 py-8">{children}</main>
+      <body className="min-h-screen bg-gray-50 text-gray-900 antialiased">
+        <Providers>
+          <NavBar />
+          <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>
+        </Providers>
       </body>
     </html>
   );

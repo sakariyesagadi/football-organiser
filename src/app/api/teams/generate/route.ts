@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { balanceTeams } from "@/lib/team-balancer";
+import { requireSession } from "@/lib/api-auth";
 
 export async function POST(request: NextRequest) {
+  const session = await requireSession();
+  if (session instanceof NextResponse) return session;
+
   const { gameWeekId } = await request.json();
 
   const confirmed = await prisma.availability.findMany({
