@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Player {
+  id        String   @id @default(cuid())
+  name      String
+  rating    Int      @default(5)
+  createdAt DateTime @default(now())
+
+  availability Availability[]
+  payments     Payment[]
+  teamSlots    TeamSlot[]
+}
+
+model GameWeek {
+  id        String   @id @default(cuid())
+  date      DateTime
+  location  String?
+  maxPlayers Int     @default(10)
+  createdAt DateTime @default(now())
+
+  availability Availability[]
+  match        Match?
+}
+
+model Availability {
+  id         String   @id @default(cuid())
+  player     Player   @relation(fields: [playerId], references: [id])
+  playerId   String
+  gameWeek   GameWeek @relation(fields: [gameWeekId], references: [id])
+  gameWeekId String
+  status     String   // "in", "out", "maybe"
+
+  @@unique([playerId, gameWeekId])
+}
+
+model Match {
+  id         String   @id @default(cuid())
+  gameWeek   GameWeek @relation(fields: [gameWeekId], references: [id])
+  gameWeekId String   @unique
+  teamAScore Int?
+  teamBScore Int?
+  playedAt   DateTime?
+
+  teams TeamSlot[]
+}
+
+model TeamSlot {
+  id       String @id @default(cuid())
+  match    Match  @relation(fields: [matchId], references: [id])
+  matchId  String
+  player   Player @relation(fields: [playerId], references: [id])
+  playerId String
+  team     String // "A" or "B"
+
+  @@unique([matchId, playerId])
+}
+
+model Payment {
+  id       String   @id @default(cuid())
+  player   Player   @relation(fields: [playerId], references: [id])
+  playerId String
+  amount   Float
+  paidAt   DateTime @default(now())
+  note     String?
+}
